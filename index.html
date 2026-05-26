@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theo Dõi Thẩm Định | QA System</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">QA</div>
+      <div class="logo-text">
+        <span class="logo-title">QA Tracker</span>
+        <span class="logo-sub">Thẩm Định & Hiệu Chuẩn</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">TỔNG QUAN</div>
+      <a class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+        <span class="nav-icon">▣</span> Dashboard
+      </a>
+      <a class="nav-item" data-page="charts" onclick="navigate('charts')">
+        <span class="nav-icon">📈</span> Biểu đồ xu hướng
+      </a>
+
+      <div class="nav-section-label">QUẢN LÝ</div>
+      <a class="nav-item" data-page="thietbi" onclick="navigate('thietbi')">
+        <span class="nav-icon">🔧</span> Danh mục thiết bị
+      </a>
+      <a class="nav-item" data-page="capa" onclick="navigate('capa')">
+        <span class="nav-icon">📋</span> Kế hoạch CAPA / CCF
+      </a>
+      <a class="nav-item" data-page="thamdinh" onclick="navigate('thamdinh')">
+        <span class="nav-icon">✅</span> Kế hoạch thẩm định
+      </a>
+
+      <div class="nav-section-label">DỮ LIỆU</div>
+      <a class="nav-item" onclick="exportBackupData()">
+        <span class="nav-icon">📤</span> Xuất Sao Lưu JSON
+      </a>
+      <a class="nav-item" onclick="document.getElementById('importFile').click()">
+        <span class="nav-icon">📥</span> Nhập Dữ Liệu JSON
+      </a>
+      <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importBackupData(event)" />
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="system-status"><span class="dot green"></span> HỆ THỐNG: LIVE</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <input class="search-box" type="text" placeholder="🔍 Tìm kiếm..." id="globalSearch" oninput="globalSearchFn()" />
+      </div>
+      <div class="topbar-right">
+        <span class="current-date" id="currentDate"></span>
+        <button class="btn-refresh" onclick="refreshAll()">🔄 Cập nhật</button>
+        <button class="btn-add" onclick="openAddModal()">＋ Thêm mới</button>
+      </div>
+    </header>
+
+    <!-- PAGES -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-title">Dashboard Tổng Thể</div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header">⚠️ Sắp hết hạn (≤ 30 ngày)</div>
+          <div id="expiringSoon" class="expire-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">📊 Phân bố trạng thái</div>
+          <canvas id="statusPieChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <div class="card-header">🗓️ Lịch sắp đến hạn (30 ngày tới)</div>
+        <div id="calendarView"></div>
+      </div>
+    </div>
+
+    <div id="page-charts" class="page">
+      <div class="page-title">Biểu Đồ Xu Hướng</div>
+      <div class="chart-tabs">
+        <button class="tab-btn active" onclick="switchChartTab('monthly')">Theo tháng</button>
+        <button class="tab-btn" onclick="switchChartTab('category')">Theo hạng mục</button>
+        <button class="tab-btn" onclick="switchChartTab('status')">Theo trạng thái</button>
+      </div>
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header">📈 Xu hướng hạn theo thời gian</div>
+          <canvas id="trendLineChart" height="250"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">📊 Phân bố theo hạng mục</div>
+          <canvas id="categoryBarChart" height="250"></canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <div class="card-header">🎯 Tiến độ hoàn thành</div>
+        <canvas id="progressChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <div id="page-thietbi" class="page">
+      <div class="page-title">1. Danh Mục Thiết Bị & Hạn Hiệu Chuẩn</div>
+      <div class="filter-bar">
+        <input type="text" placeholder="🔍 Tìm thiết bị..." class="filter-input" id="filterThietBi" oninput="renderThietBi()" />
+        <select class="filter-select" id="filterTBStatus" onchange="renderThietBi()">
+          <option value="">-- Trạng thái --</option>
+          <option value="green">✅ Còn hạn (>30 ngày)</option>
+          <option value="yellow">⚠️ Sắp hết (≤30 ngày)</option>
+          <option value="red">🔴 Cấp bách (≤20 ngày)</option>
+        </select>
+        <select class="filter-select" id="filterTBPhong" onchange="renderThietBi()">
+          <option value="">-- Phòng ban --</option>
+        </select>
+        <button class="btn-add-row" onclick="addRow('thietbi')">＋ Thêm thiết bị</button>
+        <button class="btn-export" onclick="exportCSV('thietbi')">⬇ Xuất CSV</button>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="tableThietBi">
+          <thead>
+            <tr>
+              <th>STT</th><th>Tên thiết bị</th><th>Mã thiết bị</th>
+              <th>Phòng ban</th><th>Ngày hiệu chuẩn</th>
+              <th>Hạn hiệu chuẩn</th><th>Còn lại</th>
+              <th>Trạng thái</th><th>File HC</th><th>Ghi chú</th><th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyThietBi"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="page-capa" class="page">
+      <div class="page-title">2. Kế Hoạch Theo Dõi CAPA & CCF</div>
+      <div class="filter-bar">
+        <input type="text" placeholder="🔍 Tìm CAPA/CCF..." class="filter-input" id="filterCapa" oninput="renderCapa()" />
+        <select class="filter-select" id="filterCapaType" onchange="renderCapa()">
+          <option value="">-- Loại --</option>
+          <option value="CAPA">CAPA</option>
+          <option value="CCF">CCF</option>
+        </select>
+        <select class="filter-select" id="filterCapaStatus" onchange="renderCapa()">
+          <option value="">-- Trạng thái --</option>
+          <option value="complete">✅ Hoàn thành</option>
+          <option value="green">🟢 Còn hạn</option>
+          <option value="yellow">⚠️ Sắp hết</option>
+          <option value="red">🔴 Cấp bách</option>
+        </select>
+        <button class="btn-add-row" onclick="addRow('capa')">＋ Thêm mục</button>
+        <button class="btn-export" onclick="exportCSV('capa')">⬇ Xuất CSV</button>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="tableCapa">
+          <thead>
+            <tr>
+              <th>STT</th><th>Mã số</th><th>Loại</th><th>Nguyên nhân gốc</th>
+              <th>Phân loại</th><th>Tồn tại</th><th>Hành động khắc phục</th>
+              <th>Trách nhiệm</th><th>Hạn đóng</th><th>Ngày hoàn tất</th>
+              <th>Theo dõi</th><th>Trạng thái</th><th>Ghi chú</th><th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCapa"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="page-thamdinh" class="page">
+      <div class="page-title">3. Kế Hoạch Thẩm Định</div>
+      <div class="filter-bar">
+        <input type="text" placeholder="🔍 Tìm thẩm định..." class="filter-input" id="filterThamDinh" oninput="renderThamDinh()" />
+        <select class="filter-select" id="filterTDLoai" onchange="renderThamDinh()">
+          <option value="">-- Loại thẩm định --</option>
+          <option value="IQ">IQ</option>
+          <option value="OQ">OQ</option>
+          <option value="PQ">PQ</option>
+          <option value="CSV">CSV</option>
+          <option value="Quy trình">Quy trình</option>
+        </select>
+        <select class="filter-select" id="filterTDStatus" onchange="renderThamDinh()">
+          <option value="">-- Trạng thái --</option>
+          <option value="green">✅ Còn hạn</option>
+          <option value="yellow">⚠️ Sắp hết</option>
+          <option value="red">🔴 Cấp bách</option>
+        </select>
+        <button class="btn-add-row" onclick="addRow('thamdinh')">＋ Thêm mục</button>
+        <button class="btn-export" onclick="exportCSV('thamdinh')">⬇ Xuất CSV</button>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="tableThamDinh">
+          <thead>
+            <tr>
+              <th>STT</th><th>Tên thẩm định</th><th>Loại</th>
+              <th>Đối tượng</th><th>Người phụ trách</th>
+              <th>Ngày thẩm định</th><th>Hạn tái thẩm định</th>
+              <th>Còn lại</th><th>Trạng thái</th><th>Ghi chú</th><th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyThamDinh"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL ADD/EDIT -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal()"></div>
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <span id="modalTitle">Thêm mới</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Hủy</button>
+      <button class="btn-save" onclick="saveModal()">💾 Lưu</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
